@@ -7,8 +7,7 @@ Spring Boot REST API for pantry and recipe management.
 - Spring Web
 - Spring Data JPA
 - PostgreSQL
-- Redis
-- Docker Compose for local stack
+- Docker Compose for a reproducible local PostgreSQL stack
 
 ## What works now
 - Health endpoint at `GET /api/health`
@@ -30,15 +29,14 @@ bash ./mvnw spring-boot:run
 
 ```bash
 cd reduction-backend
-docker compose up --build
+SPOONACULAR_API_KEY=your-key docker compose up --build
 ```
 
 This starts:
 - PostgreSQL on `5432`
-- Redis on `6379`
 - the Spring Boot API on `8080`
 
-Inside Docker, the app connects to Postgres with host `postgres` and Redis with host `redis`.
+Inside Docker, the app connects to Postgres with host `postgres`.
 
 ## Config model
 
@@ -49,7 +47,7 @@ Useful variables:
 - `SPRING_DATASOURCE_USERNAME`
 - `SPRING_DATASOURCE_PASSWORD`
 - `SPRING_JPA_HIBERNATE_DDL_AUTO`
-- `SPRING_DATA_REDIS_HOST`
-- `SPRING_DATA_REDIS_PORT`
 - `SPOONACULAR_API_KEY`
 
+The Spoonacular key has no checked-in fallback. The integration endpoint returns an upstream error until
+`SPOONACULAR_API_KEY` is configured.

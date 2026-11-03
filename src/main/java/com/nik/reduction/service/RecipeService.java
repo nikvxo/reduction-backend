@@ -1,6 +1,7 @@
 package com.nik.reduction.service;
 
 import com.nik.reduction.dto.RecipeRequest;
+import com.nik.reduction.exception.ResourceNotFoundException;
 import com.nik.reduction.model.Ingredient;
 import com.nik.reduction.model.Recipe;
 import com.nik.reduction.repository.RecipeRepository;
@@ -35,6 +36,7 @@ public class RecipeService {
         recipe.setDescription(request.getDescription());
         recipe.setPrepTime(request.getPrepTime());
         recipe.setCookTime(request.getCookTime());
+        recipe.setServings(request.getServings());
         recipe.setInstructions(request.getInstructions());
 
         // Add ingredients using helper method
@@ -52,6 +54,9 @@ public class RecipeService {
 
     @Transactional
     public void deleteRecipe(Long id) {
+        if (!recipeRepository.existsById(id)) {
+            throw new ResourceNotFoundException("Recipe not found: " + id);
+        }
         recipeRepository.deleteById(id);
     }
 

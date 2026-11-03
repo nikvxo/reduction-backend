@@ -1,6 +1,7 @@
 package com.nik.reduction.service;
 
 import com.nik.reduction.dto.PantryItemRequest;
+import com.nik.reduction.exception.ResourceNotFoundException;
 import com.nik.reduction.model.PantryItem;
 import com.nik.reduction.repository.PantryRepository;
 import org.springframework.stereotype.Service;
@@ -52,10 +53,16 @@ public class PantryService {
 
     @Transactional
     public void deleteItem(Long id) {
+        if (!pantryRepository.existsById(id)) {
+            throw new ResourceNotFoundException("Pantry item not found: " + id);
+        }
         pantryRepository.deleteById(id);
     }
 
     public List<PantryItem> getExpiringItems(int daysAhead) {
+        if (daysAhead < 0) {
+            throw new IllegalArgumentException("Days must be zero or greater");
+        }
         LocalDate today = LocalDate.now();
         LocalDate futureDate = today.plusDays(daysAhead);
         return pantryRepository.findByExpirationDateBetween(today, futureDate);

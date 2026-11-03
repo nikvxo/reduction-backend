@@ -19,6 +19,11 @@ public class SpoonacularService {
         this.restTemplate = restTemplate;
     }
     public List<SpoonacularRecipe> searchRecipesByIngredients(String ingredients, int number) {
+        if (apiKey == null || apiKey.isBlank()) {
+            throw new SpoonacularApiException(
+                    "Spoonacular API key is not configured",
+                    new IllegalStateException("SPOONACULAR_API_KEY is missing"));
+        }
         String url = UriComponentsBuilder.fromHttpUrl(baseUrl)
                 .path("/recipes/findByIngredients")
                 .queryParam("ingredients", ingredients)

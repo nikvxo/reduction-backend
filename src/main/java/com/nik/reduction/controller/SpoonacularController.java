@@ -21,8 +21,8 @@ public class SpoonacularController {
         if (!StringUtils.hasText(ingredients)) {
             throw new IllegalArgumentException("Ingredients are required");
         }
-        if (number < 1) {
-            throw new IllegalArgumentException("Number must be at least 1");
+        if (number < 1 || number > 100) {
+            throw new IllegalArgumentException("Number must be between 1 and 100");
         }
         return spoonacularService.searchRecipesByIngredients(ingredients, number);
     }
