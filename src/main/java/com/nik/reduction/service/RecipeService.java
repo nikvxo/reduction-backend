@@ -20,10 +20,12 @@ public class RecipeService {
         this.recipeRepository = recipeRepository;
     }
 
+    @Transactional(readOnly = true)
     public List<Recipe> getAllRecipes() {
         return recipeRepository.findAll();
     }
 
+    @Transactional(readOnly = true)
     public Optional<Recipe> getRecipeById(Long id) {
         return recipeRepository.findById(id);
     }
