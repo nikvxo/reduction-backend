@@ -18,7 +18,7 @@ Spring Boot REST API for pantry and recipe management.
 - Basic request validation in the service layer
 
 ## Local run
-If your machine has Java installed:
+If your machine has Java 21 installed:
 
 ```bash
 cd reduction-backend
