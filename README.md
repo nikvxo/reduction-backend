@@ -39,6 +39,8 @@ The API listens on port `8080`; PostgreSQL listens on port `5432`. The Compose a
 | Method | Path | Purpose |
 |---|---|---|
 | `GET` | `/api/health` | Basic health check |
+| `GET` | `/actuator/health` | Application health status |
+| `GET` | `/actuator/health/readiness` | Readiness probe for deployment platforms |
 | `GET` | `/api/pantry` | List pantry items |
 | `GET` | `/api/pantry/{id}` | Get a pantry item |
 | `POST` | `/api/pantry` | Create a pantry item |
