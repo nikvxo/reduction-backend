@@ -3,6 +3,9 @@ package com.nik.reduction.controller;
 import com.nik.reduction.dto.PantryItemRequest;
 import com.nik.reduction.model.PantryItem;
 import com.nik.reduction.service.PantryService;
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.tags.Tag;
+import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
@@ -11,6 +14,7 @@ import java.util.List;
 
 @RestController
 @RequestMapping("/api/pantry")
+@Tag(name = "Pantry", description = "Manage pantry items and expiration dates")
 public class PantryController {
 
     private final PantryService pantryService;
@@ -20,6 +24,7 @@ public class PantryController {
     }
 
     @GetMapping
+    @Operation(summary = "List pantry items", description = "Returns pantry items ordered by expiration date.")
     public List<PantryItem> getAllItems() {
         return pantryService.getAllItems();
     }
@@ -32,7 +37,8 @@ public class PantryController {
     }
 
     @PostMapping
-    public ResponseEntity<PantryItem> createItem(@RequestBody PantryItemRequest request) {
+    @Operation(summary = "Create a pantry item")
+    public ResponseEntity<PantryItem> createItem(@Valid @RequestBody PantryItemRequest request) {
         PantryItem created = pantryService.createItem(request);
         return ResponseEntity.status(HttpStatus.CREATED).body(created);
     }
@@ -40,7 +46,7 @@ public class PantryController {
     @PutMapping("/{id}")
     public ResponseEntity<PantryItem> updateItem(
             @PathVariable Long id,
-            @RequestBody PantryItemRequest request) {
+            @Valid @RequestBody PantryItemRequest request) {
         return pantryService.updateItem(id, request)
                 .map(ResponseEntity::ok)
                 .orElse(ResponseEntity.notFound().build());

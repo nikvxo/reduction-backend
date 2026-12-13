@@ -3,6 +3,9 @@ package com.nik.reduction.controller;
 import com.nik.reduction.dto.RecipeRequest;
 import com.nik.reduction.model.Recipe;
 import com.nik.reduction.service.RecipeService;
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.tags.Tag;
+import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
@@ -11,6 +14,7 @@ import java.util.List;
 
 @RestController
 @RequestMapping("/api/recipes")
+@Tag(name = "Recipes", description = "Create and browse recipes")
 public class RecipeController {
 
     private final RecipeService recipeService;
@@ -20,6 +24,7 @@ public class RecipeController {
     }
 
     @GetMapping
+    @Operation(summary = "List recipes", description = "Returns recipes with their ingredients.")
     public List<Recipe> getAllRecipes() {
         return recipeService.getAllRecipes();
     }
@@ -32,7 +37,8 @@ public class RecipeController {
     }
 
     @PostMapping
-    public ResponseEntity<Recipe> createRecipe(@RequestBody RecipeRequest request) {
+    @Operation(summary = "Create a recipe")
+    public ResponseEntity<Recipe> createRecipe(@Valid @RequestBody RecipeRequest request) {
         Recipe created = recipeService.createRecipe(request);
         return ResponseEntity.status(HttpStatus.CREATED).body(created);
     }

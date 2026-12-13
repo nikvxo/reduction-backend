@@ -40,4 +40,13 @@ class HealthControllerIntegrationTest {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.status").value("UP"));
     }
+
+    @Test
+    void openApiDocumentListsApplicationEndpoints() throws Exception {
+        mockMvc.perform(get("/v3/api-docs"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.paths['/api/pantry']").exists())
+                .andExpect(jsonPath("$.paths['/api/recipes']").exists())
+                .andExpect(jsonPath("$.paths['/api/spoonacular/search']").exists());
+    }
 }

@@ -36,6 +36,8 @@ The API listens on port `8080`; PostgreSQL listens on port `5432`. The Compose a
 
 ## API
 
+Interactive API documentation is available at `http://localhost:8080/swagger-ui/index.html`; the OpenAPI JSON is at `http://localhost:8080/v3/api-docs`.
+
 | Method | Path | Purpose |
 |---|---|---|
 | `GET` | `/api/health` | Basic health check |
@@ -55,6 +57,8 @@ The API listens on port `8080`; PostgreSQL listens on port `5432`. The Compose a
 | `GET` | `/api/spoonacular/search?ingredients=tomato,cheese&number=5` | Search Spoonacular by ingredients |
 
 Pantry creation and updates require `name`, `quantity`, `unit`, and a non-expired `expirationDate` in `YYYY-MM-DD` format. Recipe creation requires `name`, `instructions`, `servings`, and at least one ingredient with a name and quantity.
+
+Invalid pantry or recipe request bodies return HTTP `400` with a `fieldErrors` object keyed by request field (including nested ingredient fields).
 
 ## Configuration
 

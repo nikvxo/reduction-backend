@@ -54,7 +54,20 @@ class PantryAndRecipeControllerIntegrationTest {
                 .contentType(MediaType.APPLICATION_JSON)
                 .content("{\"name\":\"\",\"quantity\":-1,\"unit\":\"\",\"expirationDate\":\"" + LocalDate.now().minusDays(1) + "\"}"))
                 .andExpect(status().isBadRequest())
-                .andExpect(jsonPath("$.message").value("Name is required"));
+                .andExpect(jsonPath("$.message").value("Request validation failed"))
+                .andExpect(jsonPath("$.fieldErrors.name").value("Name is required"))
+                .andExpect(jsonPath("$.fieldErrors.quantity").value("Quantity must be zero or greater"))
+                .andExpect(jsonPath("$.fieldErrors.expirationDate").value("Expiration date must be today or in the future"));
+    }
+
+    @Test
+    void rejectsMalformedPantryRequestBody() throws Exception {
+        mockMvc.perform(post("/api/pantry")
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("{\"name\":"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.message").value("Request body is invalid"))
+                .andExpect(jsonPath("$.fieldErrors").isEmpty());
     }
 
     @Test
@@ -85,7 +98,20 @@ class PantryAndRecipeControllerIntegrationTest {
                 .contentType(MediaType.APPLICATION_JSON)
                 .content("{\"name\":\"\",\"instructions\":\"\",\"servings\":0,\"ingredients\":[]}"))
                 .andExpect(status().isBadRequest())
-                .andExpect(jsonPath("$.message").value("Name is required"));
+                .andExpect(jsonPath("$.fieldErrors.name").value("Name is required"))
+                .andExpect(jsonPath("$.fieldErrors.instructions").value("Instructions are required"))
+                .andExpect(jsonPath("$.fieldErrors.servings").value("Servings must be at least 1"))
+                .andExpect(jsonPath("$.fieldErrors.ingredients").value("At least one ingredient is required"));
+    }
+
+    @Test
+    void reportsNestedIngredientValidationErrors() throws Exception {
+        mockMvc.perform(post("/api/recipes")
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("{\"name\":\"Soup\",\"instructions\":\"Simmer\",\"servings\":2,\"ingredients\":[{\"name\":\" \",\"quantity\":\"\"}]}"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.fieldErrors['ingredients[0].name']").value("Ingredient name is required"))
+                .andExpect(jsonPath("$.fieldErrors['ingredients[0].quantity']").value("Ingredient quantity is required"));
     }
 
     @Test
