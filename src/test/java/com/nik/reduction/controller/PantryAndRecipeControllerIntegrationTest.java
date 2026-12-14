@@ -2,6 +2,9 @@ package com.nik.reduction.controller;
 
 import com.nik.reduction.repository.PantryRepository;
 import com.nik.reduction.repository.RecipeRepository;
+import com.nik.reduction.model.Ingredient;
+import com.nik.reduction.model.PantryItem;
+import com.nik.reduction.model.Recipe;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -12,6 +15,7 @@ import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.web.servlet.MockMvc;
 
 import java.time.LocalDate;
+import java.util.List;
 
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
@@ -46,6 +50,58 @@ class PantryAndRecipeControllerIntegrationTest {
         mockMvc.perform(get("/api/pantry"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$[0].name").value("Tomatoes"));
+    }
+
+    @Test
+    void paginatesPantryItemsInRequestedSortOrder() throws Exception {
+        pantryRepository.saveAllAndFlush(List.of(
+                pantryItem("Carrots", 3),
+                pantryItem("Apples", 1),
+                pantryItem("Beans", 2)
+        ));
+
+        mockMvc.perform(get("/api/pantry/page")
+                        .param("page", "0")
+                        .param("size", "2")
+                        .param("sort", "name"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.page").value(0))
+                .andExpect(jsonPath("$.size").value(2))
+                .andExpect(jsonPath("$.totalElements").value(3))
+                .andExpect(jsonPath("$.totalPages").value(2))
+                .andExpect(jsonPath("$.first").value(true))
+                .andExpect(jsonPath("$.last").value(false))
+                .andExpect(jsonPath("$.content[0].name").value("Apples"))
+                .andExpect(jsonPath("$.content[1].name").value("Beans"));
+
+        mockMvc.perform(get("/api/pantry/page")
+                        .param("page", "1")
+                        .param("size", "2")
+                        .param("sort", "name"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.content.length()").value(1))
+                .andExpect(jsonPath("$.content[0].name").value("Carrots"))
+                .andExpect(jsonPath("$.first").value(false))
+                .andExpect(jsonPath("$.last").value(true));
+    }
+
+    @Test
+    void rejectsInvalidPaginationParameters() throws Exception {
+        mockMvc.perform(get("/api/pantry/page").param("page", "-1"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.fieldErrors.page").value("Page must be zero or greater"));
+
+        mockMvc.perform(get("/api/recipes/page").param("size", "101"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.fieldErrors.size").value("Size must be at most 100"));
+
+        mockMvc.perform(get("/api/recipes/page").param("sort", "password"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.message").value("Sort must be one of: createdAt, name"));
+
+        mockMvc.perform(get("/api/pantry/page").param("page", "first"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.fieldErrors.page").value("Invalid value"));
     }
 
     @Test
@@ -93,6 +149,26 @@ class PantryAndRecipeControllerIntegrationTest {
     }
 
     @Test
+    void paginatesRecipesAndIncludesIngredients() throws Exception {
+        recipeRepository.saveAllAndFlush(List.of(
+                recipe("Zucchini Soup", "Zucchini"),
+                recipe("Apple Pie", "Apples"),
+                recipe("Bean Salad", "Beans")
+        ));
+
+        mockMvc.perform(get("/api/recipes/page")
+                        .param("page", "0")
+                        .param("size", "2")
+                        .param("sort", "name"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.totalElements").value(3))
+                .andExpect(jsonPath("$.content.length()").value(2))
+                .andExpect(jsonPath("$.content[0].name").value("Apple Pie"))
+                .andExpect(jsonPath("$.content[0].ingredients[0].name").value("Apples"))
+                .andExpect(jsonPath("$.content[1].name").value("Bean Salad"));
+    }
+
+    @Test
     void rejectsInvalidRecipe() throws Exception {
         mockMvc.perform(post("/api/recipes")
                 .contentType(MediaType.APPLICATION_JSON)
@@ -127,5 +203,26 @@ class PantryAndRecipeControllerIntegrationTest {
         mockMvc.perform(delete("/api/recipes/999999"))
                 .andExpect(status().isNotFound())
                 .andExpect(jsonPath("$.message").value("Recipe not found: 999999"));
+    }
+
+    private PantryItem pantryItem(String name, int daysUntilExpiration) {
+        PantryItem item = new PantryItem();
+        item.setName(name);
+        item.setQuantity(1);
+        item.setUnit("count");
+        item.setExpirationDate(LocalDate.now().plusDays(daysUntilExpiration));
+        return item;
+    }
+
+    private Recipe recipe(String name, String ingredientName) {
+        Recipe recipe = new Recipe();
+        recipe.setName(name);
+        recipe.setInstructions("Prepare " + name);
+        recipe.setServings(2);
+        Ingredient ingredient = new Ingredient();
+        ingredient.setName(ingredientName);
+        ingredient.setQuantity("1 cup");
+        recipe.addIngredient(ingredient);
+        return recipe;
     }
 }

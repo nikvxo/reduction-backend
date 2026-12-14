@@ -5,11 +5,17 @@ import com.nik.reduction.exception.ResourceNotFoundException;
 import com.nik.reduction.model.Ingredient;
 import com.nik.reduction.model.Recipe;
 import com.nik.reduction.repository.RecipeRepository;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageImpl;
+import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
+import java.util.function.Function;
+import java.util.stream.Collectors;
 
 @Service
 public class RecipeService {
@@ -23,6 +29,22 @@ public class RecipeService {
     @Transactional(readOnly = true)
     public List<Recipe> getAllRecipes() {
         return recipeRepository.findAll();
+    }
+
+    @Transactional(readOnly = true)
+    public Page<Recipe> getRecipes(Pageable pageable) {
+        Page<Long> ids = recipeRepository.findPageIds(pageable);
+        if (ids.isEmpty()) {
+            return new PageImpl<>(List.of(), pageable, ids.getTotalElements());
+        }
+
+        Map<Long, Recipe> recipesById = recipeRepository.findByIdIn(ids.getContent()).stream()
+                .collect(Collectors.toMap(Recipe::getId, Function.identity()));
+        List<Recipe> orderedRecipes = ids.getContent().stream()
+                .map(recipesById::get)
+                .filter(java.util.Objects::nonNull)
+                .toList();
+        return new PageImpl<>(orderedRecipes, pageable, ids.getTotalElements());
     }
 
     @Transactional(readOnly = true)

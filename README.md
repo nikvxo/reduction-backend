@@ -44,6 +44,7 @@ Interactive API documentation is available at `http://localhost:8080/swagger-ui/
 | `GET` | `/actuator/health` | Application health status |
 | `GET` | `/actuator/health/readiness` | Readiness probe for deployment platforms |
 | `GET` | `/api/pantry` | List pantry items |
+| `GET` | `/api/pantry/page?page=0&size=20&sort=expirationDate&direction=asc` | List a bounded pantry page |
 | `GET` | `/api/pantry/{id}` | Get a pantry item |
 | `POST` | `/api/pantry` | Create a pantry item |
 | `PUT` | `/api/pantry/{id}` | Update a pantry item |
@@ -51,6 +52,7 @@ Interactive API documentation is available at `http://localhost:8080/swagger-ui/
 | `GET` | `/api/pantry/expiring?days=7` | Find items expiring soon |
 | `GET` | `/api/pantry/expired` | List expired items |
 | `GET` | `/api/recipes` | List recipes |
+| `GET` | `/api/recipes/page?page=0&size=20&sort=name&direction=asc` | List a bounded recipe page |
 | `GET` | `/api/recipes/{id}` | Get a recipe |
 | `POST` | `/api/recipes` | Create a recipe |
 | `DELETE` | `/api/recipes/{id}` | Delete a recipe |
@@ -59,6 +61,8 @@ Interactive API documentation is available at `http://localhost:8080/swagger-ui/
 Pantry creation and updates require `name`, `quantity`, `unit`, and a non-expired `expirationDate` in `YYYY-MM-DD` format. Recipe creation requires `name`, `instructions`, `servings`, and at least one ingredient with a name and quantity.
 
 Invalid pantry or recipe request bodies return HTTP `400` with a `fieldErrors` object keyed by request field (including nested ingredient fields).
+
+Paginated routes use zero-based page numbers, default to 20 results, and cap page size at 100. Sort fields are allow-listed per resource; supported values are `name`, `expirationDate`, and `createdAt` for pantry items, and `name` and `createdAt` for recipes. Existing unpaginated list routes remain available for compatibility.
 
 ## Configuration
 

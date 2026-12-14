@@ -4,6 +4,8 @@ import com.nik.reduction.dto.PantryItemRequest;
 import com.nik.reduction.exception.ResourceNotFoundException;
 import com.nik.reduction.model.PantryItem;
 import com.nik.reduction.repository.PantryRepository;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -22,6 +24,10 @@ public class PantryService {
 
     public List<PantryItem> getAllItems() {
         return pantryRepository.findAllOrderByExpiration();
+    }
+
+    public Page<PantryItem> getItems(Pageable pageable) {
+        return pantryRepository.findAll(pageable);
     }
 
     public Optional<PantryItem> getItemById(Long id) {
