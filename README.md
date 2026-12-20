@@ -25,7 +25,7 @@ From this directory:
 ./mvnw spring-boot:run
 ```
 
-By default, the local app uses an in-memory H2 database. Flyway creates the schema from the versioned SQL migrations in `src/main/resources/db/migration`; Hibernate validates the schema without modifying it. The test suite also uses H2 and does not require external services.
+By default, the local app uses an in-memory H2 database. Flyway creates the schema from the versioned SQL migrations in `src/main/resources/db/migration`; Hibernate validates the schema without modifying it. Most tests use H2 and do not require external services. A Testcontainers integration test additionally starts PostgreSQL to verify the migration and JPA persistence; it runs automatically when Docker is available and is skipped when Docker is unavailable.
 
 ## Run with Docker Compose
 
