@@ -7,6 +7,7 @@ A Spring Boot REST API for managing pantry items and recipes, with optional reci
 - Java 21 and Spring Boot
 - Spring Web and Spring Data JPA
 - H2 for local development and tests; PostgreSQL in Docker Compose
+- Flyway-managed database schema migrations
 - Maven Wrapper and Docker
 
 ## Requirements
@@ -24,15 +25,17 @@ From this directory:
 ./mvnw spring-boot:run
 ```
 
-By default, the local app uses an in-memory H2 database. The test suite also uses H2 and does not require external services.
+By default, the local app uses an in-memory H2 database. Flyway creates the schema from the versioned SQL migrations in `src/main/resources/db/migration`; Hibernate validates the schema without modifying it. The test suite also uses H2 and does not require external services.
 
 ## Run with Docker Compose
 
 ```bash
-SPOONACULAR_API_KEY=your-key docker compose up --build
+POSTGRES_PASSWORD=choose-a-local-password docker compose up --build
 ```
 
-The API listens on port `8080`; PostgreSQL listens on port `5432`. The Compose app connects to PostgreSQL using the `postgres` service name. Set `SPOONACULAR_API_KEY` if you want to use recipe search.
+The API listens on port `8080`; PostgreSQL listens on port `5432`. The Compose app connects to PostgreSQL using the `postgres` service name. `POSTGRES_PASSWORD` is required and is used by both the database and application. Set `SPOONACULAR_API_KEY` as an environment variable if you want to use recipe search.
+
+On startup, Flyway applies pending migrations and Hibernate checks that the database schema matches the entities. Existing databases created by an earlier version are baselined at version 1 and validated; new databases run the initial migration.
 
 ## API
 
@@ -72,7 +75,7 @@ The application supports environment-based configuration:
 - `SPRING_DATASOURCE_USERNAME`
 - `SPRING_DATASOURCE_PASSWORD`
 - `SPRING_DATASOURCE_DRIVER_CLASS_NAME`
-- `SPRING_JPA_HIBERNATE_DDL_AUTO`
+- `POSTGRES_PASSWORD` (required by Docker Compose)
 - `SPOONACULAR_API_KEY`
 
-The Spoonacular key is optional for other API functionality and is not committed to the repository.
+The local H2 database is the default outside Docker Compose. In Docker Compose, use a unique local database password and do not commit it; the Spoonacular key is optional for other API functionality.
