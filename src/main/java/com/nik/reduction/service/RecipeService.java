@@ -4,7 +4,9 @@ import com.nik.reduction.dto.RecipeRequest;
 import com.nik.reduction.exception.ResourceNotFoundException;
 import com.nik.reduction.model.Ingredient;
 import com.nik.reduction.model.Recipe;
+import com.nik.reduction.model.UserAccount;
 import com.nik.reduction.repository.RecipeRepository;
+import com.nik.reduction.repository.UserAccountRepository;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageImpl;
 import org.springframework.data.domain.Pageable;
@@ -21,24 +23,26 @@ import java.util.stream.Collectors;
 public class RecipeService {
 
     private final RecipeRepository recipeRepository;
+    private final UserAccountRepository userRepository;
 
-    public RecipeService(RecipeRepository recipeRepository) {
+    public RecipeService(RecipeRepository recipeRepository, UserAccountRepository userRepository) {
         this.recipeRepository = recipeRepository;
+        this.userRepository = userRepository;
     }
 
     @Transactional(readOnly = true)
-    public List<Recipe> getAllRecipes() {
-        return recipeRepository.findAll();
+    public List<Recipe> getAllRecipes(Long ownerId) {
+        return recipeRepository.findAllByOwnerId(ownerId);
     }
 
     @Transactional(readOnly = true)
-    public Page<Recipe> getRecipes(Pageable pageable) {
-        Page<Long> ids = recipeRepository.findPageIds(pageable);
+    public Page<Recipe> getRecipes(Long ownerId, Pageable pageable) {
+        Page<Long> ids = recipeRepository.findPageIds(ownerId, pageable);
         if (ids.isEmpty()) {
             return new PageImpl<>(List.of(), pageable, ids.getTotalElements());
         }
 
-        Map<Long, Recipe> recipesById = recipeRepository.findByIdIn(ids.getContent()).stream()
+        Map<Long, Recipe> recipesById = recipeRepository.findByIdInAndOwnerId(ids.getContent(), ownerId).stream()
                 .collect(Collectors.toMap(Recipe::getId, Function.identity()));
         List<Recipe> orderedRecipes = ids.getContent().stream()
                 .map(recipesById::get)
@@ -48,13 +52,14 @@ public class RecipeService {
     }
 
     @Transactional(readOnly = true)
-    public Optional<Recipe> getRecipeById(Long id) {
-        return recipeRepository.findById(id);
+    public Optional<Recipe> getRecipeById(Long id, Long ownerId) {
+        return recipeRepository.findByIdAndOwnerId(id, ownerId);
     }
 
     @Transactional
-    public Recipe createRecipe(RecipeRequest request) {
+    public Recipe createRecipe(RecipeRequest request, Long ownerId) {
         Recipe recipe = new Recipe();
+        recipe.setOwner(userRepository.getReferenceById(ownerId));
         recipe.setName(request.getName());
         recipe.setDescription(request.getDescription());
         recipe.setPrepTime(request.getPrepTime());
@@ -76,8 +81,8 @@ public class RecipeService {
     }
 
     @Transactional
-    public void deleteRecipe(Long id) {
-        if (!recipeRepository.existsById(id)) {
+    public void deleteRecipe(Long id, Long ownerId) {
+        if (!recipeRepository.existsByIdAndOwnerId(id, ownerId)) {
             throw new ResourceNotFoundException("Recipe not found: " + id);
         }
         recipeRepository.deleteById(id);

@@ -2,6 +2,10 @@ package com.nik.reduction.controller;
 
 import com.nik.reduction.repository.PantryRepository;
 import com.nik.reduction.repository.RecipeRepository;
+import com.nik.reduction.repository.UserAccountRepository;
+import com.nik.reduction.model.UserAccount;
+import com.nik.reduction.service.AuthService;
+import com.nik.reduction.dto.AuthResponse;
 import com.nik.reduction.model.Ingredient;
 import com.nik.reduction.model.PantryItem;
 import com.nik.reduction.model.Recipe;
@@ -10,6 +14,9 @@ import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
 import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.test.web.servlet.setup.MockMvcBuilders;
+import org.springframework.web.context.WebApplicationContext;
+import static org.springframework.security.test.web.servlet.setup.SecurityMockMvcConfigurers.springSecurity;
 import org.springframework.http.MediaType;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.web.servlet.MockMvc;
@@ -28,14 +35,25 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 @AutoConfigureMockMvc
 class PantryAndRecipeControllerIntegrationTest {
 
-    @Autowired private MockMvc mockMvc;
+    private MockMvc mockMvc;
+    @Autowired private WebApplicationContext context;
     @Autowired private PantryRepository pantryRepository;
     @Autowired private RecipeRepository recipeRepository;
+    @Autowired private UserAccountRepository userRepository;
+    @Autowired private AuthService authService;
+    private UserAccount owner;
 
     @BeforeEach
     void cleanDatabase() {
         recipeRepository.deleteAll();
         pantryRepository.deleteAll();
+        userRepository.deleteAll();
+        AuthResponse auth = authService.register("test@example.com", "test-password");
+        owner = userRepository.findByEmail(auth.email()).orElseThrow();
+        mockMvc = MockMvcBuilders.webAppContextSetup(context)
+                .defaultRequest(get("/").header("Authorization", "Bearer " + auth.accessToken()))
+                .apply(springSecurity())
+                .build();
     }
 
     @Test
@@ -207,6 +225,7 @@ class PantryAndRecipeControllerIntegrationTest {
 
     private PantryItem pantryItem(String name, int daysUntilExpiration) {
         PantryItem item = new PantryItem();
+        item.setOwner(owner);
         item.setName(name);
         item.setQuantity(1);
         item.setUnit("count");
@@ -216,6 +235,7 @@ class PantryAndRecipeControllerIntegrationTest {
 
     private Recipe recipe(String name, String ingredientName) {
         Recipe recipe = new Recipe();
+        recipe.setOwner(owner);
         recipe.setName(name);
         recipe.setInstructions("Prepare " + name);
         recipe.setServings(2);

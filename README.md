@@ -22,28 +22,32 @@ From this directory:
 
 ```bash
 ./mvnw test
-./mvnw spring-boot:run
+JWT_SECRET="$(openssl rand -base64 48)" ./mvnw spring-boot:run
 ```
 
-By default, the local app uses an in-memory H2 database. Flyway creates the schema from the versioned SQL migrations in `src/main/resources/db/migration`; Hibernate validates the schema without modifying it. Most tests use H2 and do not require external services. A Testcontainers integration test additionally starts PostgreSQL to verify the migration and JPA persistence; it runs automatically when Docker is available and is skipped when Docker is unavailable.
+By default, the local app uses an in-memory H2 database. Set `JWT_SECRET` to a private random value of at least 32 UTF-8 bytes before starting the app. Flyway creates the schema from the versioned SQL migrations in `src/main/resources/db/migration`; Hibernate validates the schema without modifying it. Most tests use H2 and do not require external services. A Testcontainers integration test additionally starts PostgreSQL to verify the migration and JPA persistence; it runs automatically when Docker is available and is skipped when Docker is unavailable.
 
 ## Run with Docker Compose
 
 ```bash
-POSTGRES_PASSWORD=choose-a-local-password docker compose up --build
+POSTGRES_PASSWORD=choose-a-local-password JWT_SECRET="$(openssl rand -base64 48)" docker compose up --build
 ```
 
 The API listens on port `8080`; PostgreSQL listens on port `5432`. The Compose app connects to PostgreSQL using the `postgres` service name. `POSTGRES_PASSWORD` is required and is used by both the database and application. Set `SPOONACULAR_API_KEY` as an environment variable if you want to use recipe search.
 
-On startup, Flyway applies pending migrations and Hibernate checks that the database schema matches the entities. Existing databases created by an earlier version are baselined at version 1 and validated; new databases run the initial migration.
+On startup, Flyway applies pending migrations and Hibernate checks that the database schema matches the entities. Existing databases created by an earlier version are baselined at version 1 and validated; new databases run all migrations. The first account registered after the ownership migration claims existing unowned pantry items and recipes.
 
 ## API
 
 Interactive API documentation is available at `http://localhost:8080/swagger-ui/index.html`; the OpenAPI JSON is at `http://localhost:8080/v3/api-docs`.
 
+Register with `POST /api/auth/register` or log in with `POST /api/auth/login`, sending `{"email":"you@example.com","password":"at-least-8-characters"}`. Both return a short-lived bearer access token; include it as `Authorization: Bearer <accessToken>` on API requests. Email addresses are case-insensitive. Pantry and recipe data is private to its owner; accessing another account's resource returns `404`. Health checks and API documentation remain public.
+
 | Method | Path | Purpose |
 |---|---|---|
 | `GET` | `/api/health` | Basic health check |
+| `POST` | `/api/auth/register` | Register and receive a bearer token |
+| `POST` | `/api/auth/login` | Authenticate and receive a bearer token |
 | `GET` | `/actuator/health` | Application health status |
 | `GET` | `/actuator/health/readiness` | Readiness probe for deployment platforms |
 | `GET` | `/api/pantry` | List pantry items |
@@ -77,5 +81,7 @@ The application supports environment-based configuration:
 - `SPRING_DATASOURCE_DRIVER_CLASS_NAME`
 - `POSTGRES_PASSWORD` (required by Docker Compose)
 - `SPOONACULAR_API_KEY`
+- `JWT_SECRET` (required; at least 32 UTF-8 bytes)
+- `JWT_ACCESS_TOKEN_TTL_SECONDS` (optional; defaults to 900)
 
 The local H2 database is the default outside Docker Compose. In Docker Compose, use a unique local database password and do not commit it; the Spoonacular key is optional for other API functionality.

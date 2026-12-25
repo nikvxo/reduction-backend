@@ -5,12 +5,15 @@ import com.nik.reduction.dto.PantryItemRequest;
 import com.nik.reduction.model.PantryItem;
 import com.nik.reduction.service.PantryService;
 import com.nik.reduction.util.PaginationSupport;
+import com.nik.reduction.util.AuthenticatedUser;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.Min;
 import org.springframework.data.domain.Pageable;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
+import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.validation.annotation.Validated;
@@ -32,8 +35,8 @@ public class PantryController {
 
     @GetMapping
     @Operation(summary = "List pantry items", description = "Returns pantry items ordered by expiration date.")
-    public List<PantryItem> getAllItems() {
-        return pantryService.getAllItems();
+    public List<PantryItem> getAllItems(@AuthenticationPrincipal Jwt jwt) {
+        return pantryService.getAllItems(AuthenticatedUser.id(jwt));
     }
 
     @GetMapping("/page")
@@ -43,49 +46,52 @@ public class PantryController {
             @RequestParam(defaultValue = "20") @Min(value = 1, message = "Size must be at least 1")
             @Max(value = 100, message = "Size must be at most 100") int size,
             @RequestParam(defaultValue = "expirationDate") String sort,
-            @RequestParam(defaultValue = "asc") String direction) {
+            @RequestParam(defaultValue = "asc") String direction,
+            @AuthenticationPrincipal Jwt jwt) {
         Pageable pageable = PaginationSupport.create(
                 page, size, sort, direction, Set.of("name", "expirationDate", "createdAt"));
-        return PageResponse.from(pantryService.getItems(pageable));
+        return PageResponse.from(pantryService.getItems(AuthenticatedUser.id(jwt), pageable));
     }
 
     @GetMapping("/{id}")
-    public ResponseEntity<PantryItem> getItemById(@PathVariable Long id) {
-        return pantryService.getItemById(id)
+    public ResponseEntity<PantryItem> getItemById(@PathVariable Long id, @AuthenticationPrincipal Jwt jwt) {
+        return pantryService.getItemById(id, AuthenticatedUser.id(jwt))
                 .map(ResponseEntity::ok)
                 .orElse(ResponseEntity.notFound().build());
     }
 
     @PostMapping
     @Operation(summary = "Create a pantry item")
-    public ResponseEntity<PantryItem> createItem(@Valid @RequestBody PantryItemRequest request) {
-        PantryItem created = pantryService.createItem(request);
+    public ResponseEntity<PantryItem> createItem(
+            @Valid @RequestBody PantryItemRequest request, @AuthenticationPrincipal Jwt jwt) {
+        PantryItem created = pantryService.createItem(request, AuthenticatedUser.id(jwt));
         return ResponseEntity.status(HttpStatus.CREATED).body(created);
     }
 
     @PutMapping("/{id}")
     public ResponseEntity<PantryItem> updateItem(
             @PathVariable Long id,
-            @Valid @RequestBody PantryItemRequest request) {
-        return pantryService.updateItem(id, request)
+            @Valid @RequestBody PantryItemRequest request,
+            @AuthenticationPrincipal Jwt jwt) {
+        return pantryService.updateItem(id, request, AuthenticatedUser.id(jwt))
                 .map(ResponseEntity::ok)
                 .orElse(ResponseEntity.notFound().build());
     }
 
     @DeleteMapping("/{id}")
-    public ResponseEntity<Void> deleteItem(@PathVariable Long id) {
-        pantryService.deleteItem(id);
+    public ResponseEntity<Void> deleteItem(@PathVariable Long id, @AuthenticationPrincipal Jwt jwt) {
+        pantryService.deleteItem(id, AuthenticatedUser.id(jwt));
         return ResponseEntity.noContent().build();
     }
 
     @GetMapping("/expiring")
     public List<PantryItem> getExpiringItems(
-            @RequestParam(defaultValue = "7") int days) {
-        return pantryService.getExpiringItems(days);
+            @RequestParam(defaultValue = "7") int days, @AuthenticationPrincipal Jwt jwt) {
+        return pantryService.getExpiringItems(days, AuthenticatedUser.id(jwt));
     }
 
     @GetMapping("/expired")
-    public List<PantryItem> getExpiredItems() {
-        return pantryService.getExpiredItems();
+    public List<PantryItem> getExpiredItems(@AuthenticationPrincipal Jwt jwt) {
+        return pantryService.getExpiredItems(AuthenticatedUser.id(jwt));
     }
 }
