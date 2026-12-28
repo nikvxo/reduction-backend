@@ -59,6 +59,7 @@ Register with `POST /api/auth/register` or log in with `POST /api/auth/login`, s
 | `GET` | `/api/pantry/expiring?days=7` | Find items expiring soon |
 | `GET` | `/api/pantry/expired` | List expired items |
 | `GET` | `/api/recipes` | List recipes |
+| `GET` | `/api/recipes/recommendations` | Recommend saved recipes based on pantry ingredients |
 | `GET` | `/api/recipes/page?page=0&size=20&sort=name&direction=asc` | List a bounded recipe page |
 | `GET` | `/api/recipes/{id}` | Get a recipe |
 | `POST` | `/api/recipes` | Create a recipe |
@@ -70,6 +71,8 @@ Pantry creation and updates require `name`, `quantity`, `unit`, and a non-expire
 Invalid pantry or recipe request bodies return HTTP `400` with a `fieldErrors` object keyed by request field (including nested ingredient fields).
 
 Paginated routes use zero-based page numbers, default to 20 results, and cap page size at 100. Sort fields are allow-listed per resource; supported values are `name`, `expirationDate`, and `createdAt` for pantry items, and `name` and `createdAt` for recipes. Existing unpaginated list routes remain available for compatibility.
+
+Recipe recommendations use case-insensitive, trimmed exact ingredient-name matches against the authenticated user's pantry. Results with at least one matched ingredient are ranked by match percentage and include the matched and missing ingredient names.
 
 ## Configuration
 

@@ -1,10 +1,13 @@
 package com.nik.reduction.service;
 
 import com.nik.reduction.dto.RecipeRequest;
+import com.nik.reduction.dto.RecipeRecommendation;
 import com.nik.reduction.exception.ResourceNotFoundException;
 import com.nik.reduction.model.Ingredient;
+import com.nik.reduction.model.PantryItem;
 import com.nik.reduction.model.Recipe;
 import com.nik.reduction.model.UserAccount;
+import com.nik.reduction.repository.PantryRepository;
 import com.nik.reduction.repository.RecipeRepository;
 import com.nik.reduction.repository.UserAccountRepository;
 import org.springframework.data.domain.Page;
@@ -14,8 +17,10 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Optional;
+import java.util.Set;
 import java.util.function.Function;
 import java.util.stream.Collectors;
 
@@ -23,11 +28,36 @@ import java.util.stream.Collectors;
 public class RecipeService {
 
     private final RecipeRepository recipeRepository;
+    private final PantryRepository pantryRepository;
     private final UserAccountRepository userRepository;
 
-    public RecipeService(RecipeRepository recipeRepository, UserAccountRepository userRepository) {
+    public RecipeService(
+            RecipeRepository recipeRepository,
+            PantryRepository pantryRepository,
+            UserAccountRepository userRepository) {
         this.recipeRepository = recipeRepository;
+        this.pantryRepository = pantryRepository;
         this.userRepository = userRepository;
+    }
+
+    @Transactional(readOnly = true)
+    public List<RecipeRecommendation> getRecommendations(Long ownerId) {
+        Set<String> pantryNames = pantryRepository.findAllOrderByExpiration(ownerId).stream()
+                .map(PantryItem::getName)
+                .map(this::normalizeIngredientName)
+                .collect(Collectors.toSet());
+
+        return recipeRepository.findAllByOwnerId(ownerId).stream()
+                .map(recipe -> recommendationFor(recipe, pantryNames))
+                .filter(recommendation -> recommendation.matchedIngredientCount() > 0)
+                .sorted(java.util.Comparator
+                        .comparingDouble(RecipeRecommendation::matchPercentage).reversed()
+                        .thenComparing(java.util.Comparator.comparingInt(
+                                RecipeRecommendation::matchedIngredientCount).reversed())
+                        .thenComparingInt(recommendation -> recommendation.missingIngredients().size())
+                        .thenComparing(RecipeRecommendation::name, String.CASE_INSENSITIVE_ORDER)
+                        .thenComparing(RecipeRecommendation::recipeId))
+                .toList();
     }
 
     @Transactional(readOnly = true)
@@ -88,4 +118,32 @@ public class RecipeService {
         recipeRepository.deleteById(id);
     }
 
+    private RecipeRecommendation recommendationFor(Recipe recipe, Set<String> pantryNames) {
+        List<String> matchedIngredients = recipe.getIngredients().stream()
+                .map(Ingredient::getName)
+                .filter(name -> pantryNames.contains(normalizeIngredientName(name)))
+                .toList();
+        List<String> missingIngredients = recipe.getIngredients().stream()
+                .map(Ingredient::getName)
+                .filter(name -> !pantryNames.contains(normalizeIngredientName(name)))
+                .toList();
+        int totalIngredients = recipe.getIngredients().size();
+        double matchPercentage = totalIngredients == 0 ? 0
+                : Math.round(matchedIngredients.size() * 1000.0 / totalIngredients) / 10.0;
+
+        return new RecipeRecommendation(
+                recipe.getId(),
+                recipe.getName(),
+                recipe.getDescription(),
+                recipe.getServings(),
+                totalIngredients,
+                matchedIngredients.size(),
+                matchPercentage,
+                matchedIngredients,
+                missingIngredients);
+    }
+
+    private String normalizeIngredientName(String name) {
+        return name.trim().toLowerCase(Locale.ROOT);
+    }
 }

@@ -187,6 +187,33 @@ class PantryAndRecipeControllerIntegrationTest {
     }
 
     @Test
+    void recommendsRecipesByPantryIngredientCoverage() throws Exception {
+        pantryRepository.saveAllAndFlush(List.of(
+                pantryItem("  TOMATOES ", 3),
+                pantryItem("Pasta", 5)
+        ));
+        recipeRepository.saveAllAndFlush(List.of(
+                recipeWithIngredients("Tomato Pasta", "Tomatoes", "Pasta", "Basil"),
+                recipeWithIngredients("Tomato Toast", "Tomatoes", "Bread"),
+                recipeWithIngredients("Bean Soup", "Beans", "Water"),
+                recipeWithIngredients("Empty Recipe")
+        ));
+
+        mockMvc.perform(get("/api/recipes/recommendations"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.length()").value(2))
+                .andExpect(jsonPath("$[0].name").value("Tomato Pasta"))
+                .andExpect(jsonPath("$[0].totalIngredients").value(3))
+                .andExpect(jsonPath("$[0].matchedIngredientCount").value(2))
+                .andExpect(jsonPath("$[0].matchPercentage").value(66.7))
+                .andExpect(jsonPath("$[0].matchedIngredients[0]").value("Tomatoes"))
+                .andExpect(jsonPath("$[0].matchedIngredients[1]").value("Pasta"))
+                .andExpect(jsonPath("$[0].missingIngredients[0]").value("Basil"))
+                .andExpect(jsonPath("$[1].name").value("Tomato Toast"))
+                .andExpect(jsonPath("$[1].matchPercentage").value(50.0));
+    }
+
+    @Test
     void rejectsInvalidRecipe() throws Exception {
         mockMvc.perform(post("/api/recipes")
                 .contentType(MediaType.APPLICATION_JSON)
@@ -234,15 +261,21 @@ class PantryAndRecipeControllerIntegrationTest {
     }
 
     private Recipe recipe(String name, String ingredientName) {
+        return recipeWithIngredients(name, ingredientName);
+    }
+
+    private Recipe recipeWithIngredients(String name, String... ingredientNames) {
         Recipe recipe = new Recipe();
         recipe.setOwner(owner);
         recipe.setName(name);
         recipe.setInstructions("Prepare " + name);
         recipe.setServings(2);
-        Ingredient ingredient = new Ingredient();
-        ingredient.setName(ingredientName);
-        ingredient.setQuantity("1 cup");
-        recipe.addIngredient(ingredient);
+        for (String ingredientName : ingredientNames) {
+            Ingredient ingredient = new Ingredient();
+            ingredient.setName(ingredientName);
+            ingredient.setQuantity("1 cup");
+            recipe.addIngredient(ingredient);
+        }
         return recipe;
     }
 }

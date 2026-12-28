@@ -1,6 +1,7 @@
 package com.nik.reduction.controller;
 
 import com.nik.reduction.dto.PageResponse;
+import com.nik.reduction.dto.RecipeRecommendation;
 import com.nik.reduction.dto.RecipeRequest;
 import com.nik.reduction.model.Recipe;
 import com.nik.reduction.service.RecipeService;
@@ -38,6 +39,12 @@ public class RecipeController {
     @Operation(summary = "List recipes", description = "Returns recipes with their ingredients.")
     public List<Recipe> getAllRecipes(@AuthenticationPrincipal Jwt jwt) {
         return recipeService.getAllRecipes(AuthenticatedUser.id(jwt));
+    }
+
+    @GetMapping("/recommendations")
+    @Operation(summary = "Recommend saved recipes using pantry ingredients")
+    public List<RecipeRecommendation> getRecommendations(@AuthenticationPrincipal Jwt jwt) {
+        return recipeService.getRecommendations(AuthenticatedUser.id(jwt));
     }
 
     @GetMapping("/page")
