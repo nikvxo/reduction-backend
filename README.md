@@ -1,6 +1,16 @@
 # Reduction Backend
 
+[![CI](https://github.com/nikvxo/reduction-backend/actions/workflows/ci.yml/badge.svg)](https://github.com/nikvxo/reduction-backend/actions/workflows/ci.yml)
+
 A Spring Boot REST API for managing pantry items and recipes, with optional recipe search through Spoonacular.
+
+## Features
+
+- User registration and login with short-lived JWT bearer tokens
+- User-isolated pantry and recipe CRUD, pagination, and validation
+- Recipe recommendations ranked by pantry ingredient matches
+- Versioned Flyway migrations for H2 and PostgreSQL
+- Docker Compose setup and automated build, test, and container smoke checks
 
 ## Stack
 
@@ -9,6 +19,21 @@ A Spring Boot REST API for managing pantry items and recipes, with optional reci
 - H2 for local development and tests; PostgreSQL in Docker Compose
 - Flyway-managed database schema migrations
 - Maven Wrapper and Docker
+
+## Architecture
+
+The API uses controllers for HTTP handling, services for business logic, and Spring Data repositories for persistence. Spring Security validates JWTs before protected requests reach the controllers. Flyway applies schema changes; Hibernate validates mappings against the migrated schema.
+
+```mermaid
+flowchart LR
+    Client -->|Bearer JWT / REST| API[Spring Boot API]
+    API --> Security[Spring Security]
+    API --> Services[Pantry and recipe services]
+    Services --> Repositories[Spring Data JPA]
+    Repositories --> Database[(H2 or PostgreSQL)]
+    Flyway --> Database
+    Services -. optional search .-> Spoonacular
+```
 
 ## Requirements
 
