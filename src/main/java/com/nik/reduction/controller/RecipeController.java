@@ -76,6 +76,17 @@ public class RecipeController {
         return ResponseEntity.status(HttpStatus.CREATED).body(created);
     }
 
+    @PutMapping("/{id}")
+    @Operation(summary = "Update a saved recipe")
+    public ResponseEntity<Recipe> updateRecipe(
+            @PathVariable Long id,
+            @Valid @RequestBody RecipeRequest request,
+            @AuthenticationPrincipal Jwt jwt) {
+        return recipeService.updateRecipe(id, request, AuthenticatedUser.id(jwt))
+                .map(ResponseEntity::ok)
+                .orElse(ResponseEntity.notFound().build());
+    }
+
     @DeleteMapping("/{id}")
     public ResponseEntity<Void> deleteRecipe(@PathVariable Long id, @AuthenticationPrincipal Jwt jwt) {
         recipeService.deleteRecipe(id, AuthenticatedUser.id(jwt));

@@ -63,6 +63,7 @@ Register with `POST /api/auth/register` or log in with `POST /api/auth/login`, s
 | `GET` | `/api/recipes/page?page=0&size=20&sort=name&direction=asc` | List a bounded recipe page |
 | `GET` | `/api/recipes/{id}` | Get a recipe |
 | `POST` | `/api/recipes` | Create a recipe |
+| `PUT` | `/api/recipes/{id}` | Update a recipe and replace its ingredients |
 | `DELETE` | `/api/recipes/{id}` | Delete a recipe |
 | `GET` | `/api/spoonacular/search?ingredients=tomato,cheese&number=5` | Search Spoonacular by ingredients |
 

@@ -18,6 +18,7 @@ import java.time.LocalDate;
 
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
@@ -74,6 +75,11 @@ class AuthenticationIntegrationTest {
         mockMvc.perform(get("/api/pantry/" + pantryId).header("Authorization", bearer(secondToken)))
                 .andExpect(status().isNotFound());
         mockMvc.perform(get("/api/recipes/" + recipeId).header("Authorization", bearer(secondToken)))
+                .andExpect(status().isNotFound());
+        mockMvc.perform(put("/api/recipes/" + recipeId)
+                        .header("Authorization", bearer(secondToken))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"name\":\"Unauthorized update\",\"instructions\":\"Updated instructions\",\"servings\":2,\"ingredients\":[{\"name\":\"Water\",\"quantity\":\"1 cup\"}]}"))
                 .andExpect(status().isNotFound());
     }
 

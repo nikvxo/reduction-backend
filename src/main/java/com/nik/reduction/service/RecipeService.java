@@ -90,6 +90,20 @@ public class RecipeService {
     public Recipe createRecipe(RecipeRequest request, Long ownerId) {
         Recipe recipe = new Recipe();
         recipe.setOwner(userRepository.getReferenceById(ownerId));
+        applyRequest(recipe, request);
+        return recipeRepository.save(recipe);
+    }
+
+    @Transactional
+    public Optional<Recipe> updateRecipe(Long id, RecipeRequest request, Long ownerId) {
+        return recipeRepository.findByIdAndOwnerId(id, ownerId).map(recipe -> {
+            recipe.getIngredients().clear();
+            applyRequest(recipe, request);
+            return recipeRepository.save(recipe);
+        });
+    }
+
+    private void applyRequest(Recipe recipe, RecipeRequest request) {
         recipe.setName(request.getName());
         recipe.setDescription(request.getDescription());
         recipe.setPrepTime(request.getPrepTime());
@@ -97,17 +111,12 @@ public class RecipeService {
         recipe.setServings(request.getServings());
         recipe.setInstructions(request.getInstructions());
 
-        // Add ingredients using helper method
-        if (request.getIngredients() != null) {
-            request.getIngredients().forEach(ingredientReq -> {
-                Ingredient ingredient = new Ingredient();
-                ingredient.setName(ingredientReq.getName());
-                ingredient.setQuantity(ingredientReq.getQuantity());
-                recipe.addIngredient(ingredient);
-            });
-        }
-
-        return recipeRepository.save(recipe);
+        request.getIngredients().forEach(ingredientRequest -> {
+            Ingredient ingredient = new Ingredient();
+            ingredient.setName(ingredientRequest.getName());
+            ingredient.setQuantity(ingredientRequest.getQuantity());
+            recipe.addIngredient(ingredient);
+        });
     }
 
     @Transactional

@@ -27,6 +27,7 @@ import java.util.List;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
@@ -164,6 +165,35 @@ class PantryAndRecipeControllerIntegrationTest {
         mockMvc.perform(get("/api/recipes"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$[0].name").value("Tomato Pasta"));
+    }
+
+    @Test
+    void updatesRecipeFieldsAndReplacesIngredients() throws Exception {
+        Recipe original = recipe("Old Soup", "Water");
+        original.getIngredients().get(0).setQuantity("1 liter");
+        Recipe saved = recipeRepository.saveAndFlush(original);
+
+        mockMvc.perform(put("/api/recipes/" + saved.getId())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"name\":\"Updated Soup\",\"description\":\"A new description\",\"instructions\":\"Simmer slowly\",\"prepTime\":5,\"cookTime\":30,\"servings\":4,\"ingredients\":[{\"name\":\"Tomatoes\",\"quantity\":\"2 cups\"},{\"name\":\"Basil\",\"quantity\":\"1 bunch\"}]}"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.name").value("Updated Soup"))
+                .andExpect(jsonPath("$.description").value("A new description"))
+                .andExpect(jsonPath("$.instructions").value("Simmer slowly"))
+                .andExpect(jsonPath("$.servings").value(4))
+                .andExpect(jsonPath("$.ingredients.length()").value(2))
+                .andExpect(jsonPath("$.ingredients[0].name").value("Tomatoes"))
+                .andExpect(jsonPath("$.ingredients[1].name").value("Basil"));
+
+        mockMvc.perform(get("/api/recipes/" + saved.getId()))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.ingredients.length()").value(2))
+                .andExpect(jsonPath("$.ingredients[0].quantity").value("2 cups"));
+
+        mockMvc.perform(put("/api/recipes/999999")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"name\":\"Updated Soup\",\"instructions\":\"Simmer\",\"servings\":2,\"ingredients\":[{\"name\":\"Water\",\"quantity\":\"1 cup\"}]}"))
+                .andExpect(status().isNotFound());
     }
 
     @Test
