@@ -20,7 +20,10 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 @Testcontainers(disabledWithoutDocker = true)
 @SpringBootTest
-@TestPropertySource(properties = "spring.jpa.database-platform=org.hibernate.dialect.PostgreSQLDialect")
+@TestPropertySource(properties = {
+        "spring.jpa.database-platform=org.hibernate.dialect.PostgreSQLDialect",
+        "security.jwt.secret=test-secret-for-jwt-signing-must-be-at-least-32-bytes"
+})
 class PostgresMigrationIntegrationTest {
 
     @Container
